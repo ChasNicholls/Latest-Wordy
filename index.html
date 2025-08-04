@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>OCR Letter Extractor (Improved)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.1/dist/tesseract.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+    input, button { margin: 10px 0; padding: 10px; width: 100%; font-size: 16px; }
+    img { max-width: 100%; display: block; margin-top: 10px; }
+    #output { margin-top: 20px; font-size: 24px; font-weight: bold; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>OCR: Extract 7 Letters</h1>
+
+  <input type="file" id="imgInput" accept="image/*">
+  <img id="preview" alt="Preview Image">
+  <button onclick="runOCR()">Extract Letters</button>
+
+  <div id="output">[letters will appear here]</div>
+
+  <script>
+    const imgInput = document.getElementById('imgInput');
+    const preview = document.getElementById('preview');
+    const output = document.getElementById('output');
+
+    imgInput.addEventListener('change', () => {
+      const file = imgInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          preview.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    function runOCR() {
+      if (!preview.src) {
+        alert("Please upload an image first.");
+        return;
+      }
+
+      output.textContent = "[processing...]";
+
+      const processOCR = () => {
+        Tesseract.recognize(preview.src, 'eng', {
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE
+        }).then(({ data: { text } }) => {
+          const cleaned = text.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 7);
+          output.textContent = cleaned || "[no letters detected]";
+        }).catch(() => {
+          output.textContent = "[OCR failed]";
+        });
+      };
+
+      if (preview.complete) {
+        processOCR();
+      } else {
+        preview.onload = processOCR;
+      }
+    }
+  </script>
+</body>
+</html>
